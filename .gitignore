@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+logs/
+data/state.json
+.env
+data/trades.db
+data/learning_state.json
+data/skipped_signals.jsonl
+data/evolution_log.jsonl
+data/weekly_review.md
+*.key
+*.pem

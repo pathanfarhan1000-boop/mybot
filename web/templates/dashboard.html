@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XAU Bot Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b12;
+      --bg-elevated: #0d1420;
+      --card: rgba(16, 24, 38, 0.72);
+      --card-border: rgba(255, 255, 255, 0.06);
+      --text: #e8edf5;
+      --muted: #7b8aa0;
+      --gold: #f5c451;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --glow: rgba(245, 196, 81, 0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, rgba(59,130,246,0.12), transparent),
+                  radial-gradient(900px 500px at 90% 0%, rgba(245,196,81,0.10), transparent),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.25rem;
+    }
+    .shell { max-width: 1280px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      margin-bottom: 1.25rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, #f5c451, #d4a017);
+      display: grid; place-items: center; font-size: 1.2rem;
+      box-shadow: 0 0 24px var(--glow);
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { color: var(--muted); font-size: 0.8rem; margin-top: 0.1rem; }
+    .status-group { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      border: 1px solid var(--card-border); background: var(--card); backdrop-filter: blur(12px);
+    }
+    .pill.live { color: var(--green); border-color: rgba(34,197,94,0.25); }
+    .pill.pause { color: var(--red); border-color: rgba(239,68,68,0.25); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .dot.pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    .grid {
+      display: grid; gap: 1rem;
+      grid-template-columns: repeat(12, 1fr);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 1rem 1.1rem; backdrop-filter: blur(14px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-6 { grid-column: span 6; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+    @media (max-width: 1024px) {
+      .span-3, .span-4, .span-6, .span-8 { grid-column: span 6; }
+    }
+    @media (max-width: 640px) {
+      .span-3, .span-4, .span-6, .span-8, .span-12 { grid-column: span 12; }
+    }
+    .label {
+      color: var(--muted); font-size: 0.7rem; text-transform: uppercase;
+      letter-spacing: 0.08em; font-weight: 600;
+    }
+    .kpi { font-size: 1.65rem; font-weight: 700; margin-top: 0.35rem; font-variant-numeric: tabular-nums; }
+    .kpi.sm { font-size: 1.15rem; }
+    .subkpi { color: var(--muted); font-size: 0.78rem; margin-top: 0.25rem; }
+    .gold { color: var(--gold); }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .progress {
+      height: 8px; background: rgba(255,255,255,0.06); border-radius: 999px;
+      overflow: hidden; margin-top: 0.65rem;
+    }
+    .progress > span {
+      display: block; height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--green));
+      border-radius: 999px; transition: width 0.4s ease;
+    }
+    .section-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 0.85rem;
+    }
+    .section-title h2 { font-size: 0.95rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      text-align: left; color: var(--muted); font-weight: 600; font-size: 0.7rem;
+      text-transform: uppercase; letter-spacing: 0.06em; padding: 0.55rem 0.4rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+    td {
+      padding: 0.65rem 0.4rem; border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-variant-numeric: tabular-nums;
+    }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.5rem; border-radius: 6px;
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .tag.long { background: rgba(34,197,94,0.15); color: var(--green); }
+    .tag.short { background: rgba(239,68,68,0.15); color: var(--red); }
+    .empty { color: var(--muted); font-size: 0.85rem; padding: 1rem 0; text-align: center; }
+    .chart-wrap { position: relative; height: 260px; }
+    .chart-wrap.sm { height: 200px; }
+    .metrics-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-top: 0.75rem; }
+    .metric-box {
+      background: rgba(255,255,255,0.03); border-radius: 10px; padding: 0.65rem 0.75rem;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .login-wrap {
+      min-height: 80vh; display: grid; place-items: center;
+    }
+    .login-card {
+      width: min(420px, 100%); padding: 2rem; text-align: center;
+    }
+    .login-card h2 { margin-bottom: 0.5rem; }
+    .login-card p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem; }
+    input[type=password] {
+      width: 100%; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--card-border);
+      background: rgba(0,0,0,0.25); color: var(--text); margin-bottom: 0.75rem;
+    }
+    button {
+      width: 100%; padding: 0.75rem 1rem; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #f5c451, #d4a017); color: #111;
+      font-weight: 700; cursor: pointer;
+    }
+    .footer { color: var(--muted); font-size: 0.75rem; text-align: center; margin-top: 1rem; }
+    .error-banner {
+      display: none; margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 10px;
+      background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.25); color: #fecaca;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="login" class="login-wrap" style="display:none">
+    <div class="card login-card">
+      <div class="logo" style="margin:0 auto 1rem">🥇</div>
+      <h2>XAU Bot Command Center</h2>
+      <p>Enter your dashboard PIN to continue</p>
+      <input type="password" id="pinInput" placeholder="Dashboard PIN" autocomplete="current-password">
+      <button type="button" id="pinBtn">Unlock Dashboard</button>
+      <p id="pinErr" class="red" style="margin-top:0.75rem;display:none">Invalid PIN</p>
+    </div>
+  </div>
+
+  <div id="app" class="shell" style="display:none">
+    <div id="error" class="error-banner"></div>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">🥇</div>
+        <div>
+          <h1>XAU/USD Command Center</h1>
+          <p id="subtitle">Paper trading · SMC scalp · Oracle Cloud</p>
+        </div>
+      </div>
+      <div class="status-group">
+        <span id="statusPill" class="pill live"><span class="dot pulse"></span><span id="statusText">LIVE</span></span>
+        <span class="pill mono" id="updatedAt">—</span>
+        <span class="pill" id="strategyPill">—</span>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="card span-3">
+        <div class="label">Equity</div>
+        <div class="kpi gold" id="capital">—</div>
+        <div class="subkpi">Target <span id="target">—</span></div>
+        <div class="progress"><span id="goalBar" style="width:0%"></span></div>
+        <div class="subkpi" id="goalPct">0% to goal</div>
+      </div>
+      <div class="card span-3">
+        <div class="label">Daily P&amp;L</div>
+        <div class="kpi" id="dailyPnl">—</div>
+        <div class="subkpi"><span id="dailyTrades">0</span> trades today</div>
+      </div>
+      <div class="card span-3">
+        <div class="label">Win Rate</div>
+        <div class="kpi" id="winRate">—</div>
+        <div class="subkpi"><span id="totalTrades">0</span> total · <span id="totalWins">0</span> wins</div>
+      </div>
+      <div class="card span-3">
+        <div class="label">Drawdown</div>
+        <div class="kpi" id="drawdown">—</div>
+        <div class="subkpi">Peak <span id="peakEquity">—</span></div>
+      </div>
+
+      <div class="card span-8">
+        <div class="section-title"><h2>Equity Curve</h2><span class="label" id="curveMeta">—</span></div>
+        <div class="chart-wrap"><canvas id="equityChart"></canvas></div>
+      </div>
+      <div class="card span-4">
+        <div class="section-title"><h2>Trade Outcomes</h2></div>
+        <div class="chart-wrap sm"><canvas id="outcomeChart"></canvas></div>
+        <div class="metrics-row">
+          <div class="metric-box"><div class="label">Avg R:R</div><div class="kpi sm" id="avgRr">—</div></div>
+          <div class="metric-box"><div class="label">Net P&amp;L</div><div class="kpi sm" id="netPnl">—</div></div>
+        </div>
+      </div>
+
+      <div class="card span-6">
+        <div class="section-title"><h2>Open Positions</h2><span class="label" id="openCount">0 open</span></div>
+        <div id="openTable"></div>
+      </div>
+      <div class="card span-6">
+        <div class="section-title"><h2>Recent Closed Trades</h2><span class="label">Last 12</span></div>
+        <div id="closedTable"></div>
+      </div>
+
+      <div class="card span-12" id="learningCard" style="display:none">
+        <div class="section-title"><h2>Auto-Learn Intelligence</h2><span class="label" id="learningUpdated">—</span></div>
+        <div class="metrics-row" style="grid-template-columns:repeat(4,1fr)">
+          <div class="metric-box"><div class="label">Skill Wins</div><div class="kpi sm green" id="skillWins">0</div></div>
+          <div class="metric-box"><div class="label">Luck Wins</div><div class="kpi sm" id="luckWins">0</div></div>
+          <div class="metric-box"><div class="label">Bad Skill</div><div class="kpi sm red" id="badSkill">0</div></div>
+          <div class="metric-box"><div class="label">Graded Trades</div><div class="kpi sm" id="gradedTrades">0</div></div>
+        </div>
+      </div>
+    </section>
+    <p class="footer">Auto-refresh every 10s · PIN protected · Read-only monitor</p>
+  </div>
+
+  <script>
+    const PIN_REQUIRED = {{ pin_required | tojson }};
+    let pin = new URLSearchParams(location.search).get("pin") || localStorage.getItem("dash_pin") || "";
+    let equityChart, outcomeChart;
+
+    const $ = (id) => document.getElementById(id);
+    const fmtUsd = (n) => "$" + Number(n).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+    const fmtPct = (n) => Number(n).toFixed(1) + "%";
+    const fmtSigned = (n) => (n >= 0 ? "+" : "") + Number(n).toFixed(2);
+
+    function headers() {
+      const h = {"Accept": "application/json"};
+      if (pin) h["X-Dashboard-Pin"] = pin;
+      return h;
+    }
+
+    function showLogin() {
+      $("login").style.display = "grid";
+      $("app").style.display = "none";
+    }
+
+    function showApp() {
+      $("login").style.display = "none";
+      $("app").style.display = "block";
+    }
+
+    async function fetchData() {
+      const url = "/api/dashboard" + (pin ? "?pin=" + encodeURIComponent(pin) : "");
+      const res = await fetch(url, {headers: headers()});
+      if (res.status === 401) throw new Error("unauthorized");
+      if (!res.ok) throw new Error("fetch failed");
+      return res.json();
+    }
+
+    function dirTag(d) {
+      const cls = (d || "").toLowerCase().includes("long") ? "long" : "short";
+      return `<span class="tag ${cls}">${d || "?"}</span>`;
+    }
+
+    function renderOpen(rows) {
+      if (!rows.length) return `<div class="empty">No open positions — waiting for signals</div>`;
+      const body = rows.map(r => `
+        <tr>
+          <td>${dirTag(r.direction)}</td>
+          <td class="mono">${Number(r.entry).toFixed(2)}</td>
+          <td class="mono">${Number(r.sl).toFixed(2)}</td>
+          <td class="mono">${Number(r.tp || 0).toFixed(2)}</td>
+          <td class="mono">${Number(r.qty).toFixed(3)}</td>
+        </tr>`).join("");
+      return `<table><thead><tr><th>Side</th><th>Entry</th><th>SL</th><th>TP</th><th>Qty</th></tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function renderClosed(rows) {
+      if (!rows.length) return `<div class="empty">No closed trades yet</div>`;
+      const body = rows.map(r => {
+        const cls = r.pnl >= 0 ? "green" : "red";
+        const grade = r.grade ? `<span class="mono">${r.grade}</span>` : "—";
+        return `<tr>
+          <td>${dirTag(r.direction)}</td>
+          <td class="${cls}">${fmtSigned(r.pnl)}</td>
+          <td>${r.reason || "—"}</td>
+          <td>${grade}</td>
+        </tr>`;
+      }).join("");
+      return `<table><thead><tr><th>Side</th><th>P&amp;L</th><th>Exit</th><th>Grade</th></tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function upsertChart(chartRef, canvasId, config) {
+      const ctx = $(canvasId).getContext("2d");
+      if (chartRef) { chartRef.data = config.data; chartRef.options = config.options; chartRef.update(); return chartRef; }
+      return new Chart(ctx, config);
+    }
+
+    function renderCharts(d) {
+      const labels = d.equity_curve.map(p => p.label);
+      const values = d.equity_curve.map(p => p.equity);
+      equityChart = upsertChart(equityChart, "equityChart", {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Equity",
+            data: values,
+            borderColor: "#f5c451",
+            backgroundColor: "rgba(245,196,81,0.12)",
+            fill: true,
+            tension: 0.35,
+            pointRadius: values.length > 30 ? 0 : 3,
+            borderWidth: 2,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#7b8aa0", maxTicksLimit: 8 }, grid: { color: "rgba(255,255,255,0.04)" } },
+            y: { ticks: { color: "#7b8aa0", callback: v => "$" + v }, grid: { color: "rgba(255,255,255,0.04)" } }
+          }
+        }
+      });
+
+      const wins = d.outcomes.wins, losses = d.outcomes.losses;
+      outcomeChart = upsertChart(outcomeChart, "outcomeChart", {
+        type: "doughnut",
+        data: {
+          labels: ["Wins", "Losses"],
+          datasets: [{ data: [wins, losses], backgroundColor: ["#22c55e", "#ef4444"], borderWidth: 0 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: "#7b8aa0", boxWidth: 12 } } }
+        }
+      });
+    }
+
+    function paint(d) {
+      $("capital").textContent = fmtUsd(d.capital);
+      $("target").textContent = fmtUsd(d.target);
+      $("goalPct").textContent = fmtPct(d.goal_pct) + " to goal";
+      $("goalBar").style.width = Math.min(100, d.goal_pct) + "%";
+      const dp = $("dailyPnl");
+      dp.textContent = (d.daily_pnl >= 0 ? "+" : "") + fmtUsd(d.daily_pnl).replace("$","$");
+      dp.className = "kpi " + (d.daily_pnl >= 0 ? "green" : "red");
+      $("dailyTrades").textContent = d.daily_trades;
+      $("winRate").textContent = fmtPct(d.win_rate * 100);
+      $("totalTrades").textContent = d.total_trades;
+      $("totalWins").textContent = d.total_wins;
+      const dd = $("drawdown");
+      dd.textContent = fmtPct(d.drawdown_pct);
+      dd.className = "kpi " + (d.drawdown_pct > 5 ? "red" : "");
+      $("peakEquity").textContent = fmtUsd(d.peak_equity);
+      $("avgRr").textContent = Number(d.avg_rr).toFixed(2);
+      const np = $("netPnl");
+      np.textContent = fmtSigned(d.net_pnl);
+      np.className = "kpi sm " + (d.net_pnl >= 0 ? "green" : "red");
+      $("openCount").textContent = d.open_positions.length + " open";
+      $("openTable").innerHTML = renderOpen(d.open_positions);
+      $("closedTable").innerHTML = renderClosed(d.closed_trades);
+      $("updatedAt").textContent = d.updated;
+      $("strategyPill").textContent = d.strategy_mode || "smc_scalp";
+      $("curveMeta").textContent = d.equity_curve.length + " points";
+      const pill = $("statusPill"), txt = $("statusText");
+      if (d.goal_reached) { pill.className = "pill"; txt.textContent = "GOAL HIT"; }
+      else if (d.is_paused) { pill.className = "pill pause"; txt.textContent = "PAUSED"; }
+      else { pill.className = "pill live"; txt.textContent = "LIVE"; }
+      $("subtitle").textContent = `Paper · ${d.strategy_mode || "smc_scalp"} · ${d.auto_learn ? "auto-learn on" : "auto-learn off"}`;
+      renderCharts(d);
+      if (d.learning) {
+        $("learningCard").style.display = "block";
+        $("skillWins").textContent = d.learning.skill_wins || 0;
+        $("luckWins").textContent = d.learning.luck_wins || 0;
+        $("badSkill").textContent = d.learning.bad_skill || 0;
+        $("gradedTrades").textContent = d.learning.total_graded || 0;
+        $("learningUpdated").textContent = d.learning.updated_at || "—";
+      }
+    }
+
+    async function refresh() {
+      try {
+        const d = await fetchData();
+        $("error").style.display = "none";
+        paint(d);
+      } catch (e) {
+        if (e.message === "unauthorized") { showLogin(); return; }
+        $("error").style.display = "block";
+        $("error").textContent = "Could not load dashboard data. Retrying…";
+      }
+    }
+
+    $("pinBtn").addEventListener("click", async () => {
+      pin = $("pinInput").value.trim();
+      if (!pin) return;
+      try {
+        await fetchData();
+        localStorage.setItem("dash_pin", pin);
+        history.replaceState({}, "", "?pin=" + encodeURIComponent(pin));
+        $("pinErr").style.display = "none";
+        showApp();
+        await refresh();
+        setInterval(refresh, 10000);
+      } catch {
+        $("pinErr").style.display = "block";
+      }
+    });
+
+    (async () => {
+      if (PIN_REQUIRED && !pin) { showLogin(); return; }
+      try {
+        await fetchData();
+        if (pin) localStorage.setItem("dash_pin", pin);
+        showApp();
+        await refresh();
+        setInterval(refresh, 10000);
+      } catch {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>

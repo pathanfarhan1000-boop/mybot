@@ -1,0 +1,21 @@
+# Core
+requests>=2.31.0
+pandas>=2.0.0
+numpy>=1.24.0
+schedule>=1.2.0
+python-dotenv>=1.0.0
+
+# Astro (runtime lunar calculation — no hardcoded dates!)
+ephem>=4.1.5
+
+# News sentiment (no ML model required)
+vaderSentiment>=3.3.2
+feedparser>=6.0.11
+
+# Utilities
+python-dateutil>=2.9.0
+pytz>=2024.1
+pyarrow>=14.0.0
+
+# Web dashboard
+flask>=3.0.0
